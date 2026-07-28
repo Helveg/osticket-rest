@@ -21,7 +21,25 @@ class RestApiPlugin extends Plugin {
     /** No configuration: what the endpoints expose is fixed, and auth is osTicket's own API key. */
     var $config_class = null;
 
-    function bootstrap() {
+    /** This plugin has no per-instance config, so keep the admin UI single-instance. */
+    function isMultiInstance() {
+        return false;
+    }
+
+    /**
+     * Register the routes.
+     *
+     * Deliberately init(), not bootstrap(). PluginManager::bootstrap() calls init()
+     * on every installed plugin unconditionally, whereas it only calls a plugin's
+     * bootstrap() once per *active instance* — and a fresh enable has no instance, so
+     * a bootstrap()-based plugin silently registers nothing until the admin adds one.
+     * This plugin needs no instance, so init() (gated on the plugin's own isActive
+     * flag) makes it work the moment it is enabled, and stop when it is disabled.
+     */
+    function init() {
+        if (!$this->isActive())
+            return;
+
         $controller = dirname(__file__) . '/tickets.php:RestTicketsApiController';
 
         Signal::connect('api', function ($dispatcher) use ($controller) {
